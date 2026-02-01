@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Dashboard | LMS Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --d-primary: #f59e0b; /* Delivery Orange */
+            --d-dark: #1e293b;
+            --d-bg: #f8fafc;
+            --d-success: #10b981;
+            --white: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--d-bg); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar { width: 280px; background: var(--d-dark); color: white; display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-header { padding: 30px 20px; text-align: center; border-bottom: 1px solid #334155; }
+        .sidebar-header h2 { color: var(--d-primary); font-size: 1.4rem; font-weight: 800; }
+        .nav-links { flex: 1; padding: 20px 10px; list-style: none; }
+        .nav-item { 
+            padding: 14px 20px; border-radius: 10px; cursor: pointer; margin-bottom: 8px; 
+            display: flex; align-items: center; gap: 12px; color: #94a3b8; transition: 0.3s;
+        }
+        .nav-item:hover, .nav-item.active { background: var(--d-primary); color: white; }
+
+        /* Main Content */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+        .top-nav { height: 70px; background: white; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; position: sticky; top: 0; z-index: 100; }
+        
+        .container { padding: 30px; }
+        .page-section { display: none; animation: fadeIn 0.3s ease-in; }
+        .page-section.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* OVERVIEW CARDS */
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 25px; border-radius: 12px; border-bottom: 4px solid var(--d-primary); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .stat-card h3 { font-size: 0.8rem; color: #64748b; text-transform: uppercase; margin-bottom: 8px; }
+        .stat-card .value { font-size: 1.8rem; font-weight: 700; color: var(--d-dark); }
+
+        /* TASK LIST UI */
+        .task-card { background: white; padding: 20px; border-radius: 15px; border-left: 6px solid var(--d-primary); margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .task-info h4 { margin-bottom: 5px; color: var(--d-dark); }
+        .task-info p { font-size: 0.85rem; color: #64748b; }
+        .action-btn { padding: 10px 20px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; background: var(--d-primary); color: white; }
+
+        /* TABLES */
+        .panel { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 15px; background: #f8fafc; color: #64748b; font-size: 0.85rem; border-bottom: 2px solid #edf2f7; }
+        td { padding: 15px; border-bottom: 1px solid #edf2f7; font-size: 0.9rem; }
+        .badge { padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background: #dcfce7; color: #166534; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header"><h2>FLEET PRO</h2></div>
+        <ul class="nav-links">
+            <li class="nav-item active" onclick="showSection('dash')">📊 <span>My Dashboard</span></li>
+            <li class="nav-item" onclick="showSection('tasks')">🚚 <span>Current Tasks</span></li>
+            <li class="nav-item" onclick="showSection('pickup')">📦 <span>Pickups (RFID)</span></li>
+            <li class="nav-item" onclick="showSection('history')">📜 <span>Trip History</span></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="top-nav">
+            <h2 id="page-title">Delivery Console</h2>
+            <div style="font-weight: 600;">Driver: Rahul Yadav (ID: 4022) 🟢</div>
+        </div>
+
+        <div class="container">
+            
+            <div id="dash" class="page-section active">
+                <div class="grid-4">
+                    <div class="stat-card"><h3>Tasks Today</h3><div class="value">08</div></div>
+                    <div class="stat-card"><h3>Completed</h3><div class="value">05</div></div>
+                    <div class="stat-card"><h3>Total Distance</h3><div class="value">42 Km</div></div>
+                    <div class="stat-card"><h3>Rating</h3><div class="value">4.9 ⭐</div></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                    <div class="panel">
+                        <h3>Weekly Performance</h3>
+                        <canvas id="deliveryChart" height="150"></canvas>
+                    </div>
+                    <div class="panel">
+                        <h3>Notifications</h3>
+                        <p style="color: #f59e0b;">🚨 Urgent: Pickup at Max Hospital delayed by 30 mins.</p>
+                        <hr style="margin: 15px 0;">
+                        <p>✅ Monthly fuel allowance credited.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tasks" class="page-section">
+                <h3>Assigned Deliveries</h3><br>
+                <div id="task-list">
+                    <div class="task-card">
+                        <div class="task-info">
+                            <h4>Max Super Specialty Hospital</h4>
+                            <p>📍 Saket, New Delhi | 📦 45 Items to Pickup</p>
+                        </div>
+                        <button class="action-btn" onclick="alert('Route Started!')">Start Route</button>
+                    </div>
+                    <div class="task-card" style="border-left-color: #10b981;">
+                        <div class="task-info">
+                            <h4>Apollo Clinic</h4>
+                            <p>📍 Noida Sec-18 | 🧺 120 Clean Items to Drop</p>
+                        </div>
+                        <button class="action-btn" style="background: #10b981;">Arrived</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="pickup" class="page-section">
+                <div class="panel" style="text-align: center; padding: 50px;">
+                    <div style="font-size: 50px;">📡</div>
+                    <h2>RFID Pickup Scanner</h2>
+                    <p>Scan bags while loading into the vehicle</p><br>
+                    <div id="pickup-count" style="font-size: 4rem; font-weight: 800; color: var(--d-primary);">0</div>
+                    <button class="action-btn" onclick="simulatePickup()">ACTIVATE SCANNER</button>
+                </div>
+            </div>
+
+            <div id="history" class="page-section">
+                <div class="panel">
+                    <h3>Last 20 Trips History</h3>
+                    <table>
+                        <thead>
+                            <tr><th>Date</th><th>Route</th><th>Total Items</th><th>Time Taken</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="history-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function showSection(id) {
+            document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.currentTarget.classList.add('active');
+            document.getElementById('page-title').innerText = event.currentTarget.innerText;
+        }
+
+        // Generate 20+ Dummy Rows for History
+        const historyTbody = document.getElementById('history-tbody');
+        const routes = ["Max to Laundry", "Laundry to Apollo", "AIIMS to Laundry", "Laundry to City Clinic"];
+        for(let i=1; i<=20; i++) {
+            historyTbody.innerHTML += `<tr>
+                <td>Feb ${i}, 2026</td>
+                <td>${routes[i % 4]}</td>
+                <td>${50 + i}</td>
+                <td>${1 + (i%2)} hr ${10+i} min</td>
+                <td><span class="badge">Success</span></td>
+            </tr>`;
+        }
+
+        // RFID Simulation
+        function simulatePickup() {
+            let c = 0;
+            let t = setInterval(() => {
+                c += 5;
+                document.getElementById('pickup-count').innerText = c;
+                if(c >= 100) {
+                    clearInterval(t);
+                    alert("Bag Scan Complete. 100 Items loaded.");
+                }
+            }, 200);
+        }
+
+        // Chart
+        const ctx = document.getElementById('deliveryChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+                datasets: [{ label: 'Trips Completed', data: [5, 8, 6, 9, 7, 4], backgroundColor: '#f59e0b' }]
+            }
+        });
+    </script>
+</body>
+</html>
